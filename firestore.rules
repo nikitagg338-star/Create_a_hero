@@ -1,0 +1,194 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Global hardened primitives ----
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_-]+$');
+    }
+
+    function isValidAbilitiesMap(m) {
+      return m is map
+        && m.size() == 6
+        && m.keys().hasOnly(['str', 'dex', 'con', 'int', 'wis', 'cha'])
+        && m.str is int && m.str >= -5 && m.str <= 30
+        && m.dex is int && m.dex >= -5 && m.dex <= 30
+        && m.con is int && m.con >= -5 && m.con <= 30
+        && m.int is int && m.int >= -5 && m.int <= 30
+        && m.wis is int && m.wis >= -5 && m.wis <= 30
+        && m.cha is int && m.cha >= -5 && m.cha <= 30;
+    }
+
+    function isValidCurrencyMap(m) {
+      return m is map
+        && m.size() == 5
+        && m.keys().hasOnly(['cp', 'sp', 'ep', 'gp', 'pp'])
+        && m.cp is int && m.cp >= 0 && m.cp <= 1000000
+        && m.sp is int && m.sp >= 0 && m.sp <= 1000000
+        && m.ep is int && m.ep >= 0 && m.ep <= 1000000
+        && m.gp is int && m.gp >= 0 && m.gp <= 1000000
+        && m.pp is int && m.pp >= 0 && m.pp <= 1000000;
+    }
+
+    function isValidDeathSavesMap(m) {
+      return m is map
+        && m.size() == 2
+        && m.keys().hasOnly(['successes', 'failures'])
+        && m.successes is int && m.successes >= 0 && m.successes <= 3
+        && m.failures is int && m.failures >= 0 && m.failures <= 3;
+    }
+
+    function isValidSpellSlotsMap(m) {
+      return m is map
+        && m.size() <= 9
+        && m.keys().hasOnly(['1', '2', '3', '4', '5', '6', '7', '8', '9'])
+        && (m.size() == 0 || (
+          (!('1' in m) || (m['1'] is int && m['1'] >= 0 && m['1'] <= 10))
+          && (!('2' in m) || (m['2'] is int && m['2'] >= 0 && m['2'] <= 10))
+          && (!('3' in m) || (m['3'] is int && m['3'] >= 0 && m['3'] <= 10))
+          && (!('4' in m) || (m['4'] is int && m['4'] >= 0 && m['4'] <= 10))
+          && (!('5' in m) || (m['5'] is int && m['5'] >= 0 && m['5'] <= 10))
+          && (!('6' in m) || (m['6'] is int && m['6'] >= 0 && m['6'] <= 10))
+          && (!('7' in m) || (m['7'] is int && m['7'] >= 0 && m['7'] <= 10))
+          && (!('8' in m) || (m['8'] is int && m['8'] >= 0 && m['8'] <= 10))
+          && (!('9' in m) || (m['9'] is int && m['9'] >= 0 && m['9'] <= 10))
+        ));
+    }
+
+    function characterKeys() {
+      return [
+        'id', 'ownerId', 'name', 'playerName',
+        'raceId', 'subraceName', 'classId', 'subclassName',
+        'backgroundId', 'alignment', 'level', 'experience',
+        'portraitKey', 'abilityMethod', 'baseAbilities', 'racialBonuses',
+        'hpMax', 'hpCurrent', 'hpTemp', 'hitDiceSpent',
+        'acOverride', 'equippedArmorId', 'shieldEquipped',
+        'speed', 'initiativeBonus', 'inspiration', 'deathSaves',
+        'savingThrowProficiencies', 'skillProficiencies', 'skillExpertise',
+        'languages', 'otherProficiencies',
+        'attacks', 'inventory', 'currency',
+        'spells', 'spellSlotsUsed', 'features',
+        'traits', 'ideals', 'bonds', 'flaws',
+        'backstory', 'appearance', 'notes', 'conditions',
+        'createdAt', 'updatedAt'
+      ];
+    }
+
+    function isValidCoreFields(data) {
+      return data.size() == 48
+        && data.keys().hasOnly(characterKeys())
+        && data.id is string && data.id.size() >= 1 && data.id.size() <= 128
+        && data.ownerId is string && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
+        && data.playerName is string && data.playerName.size() <= 60
+        && data.raceId is string && data.raceId.size() >= 1 && data.raceId.size() <= 40 && data.raceId.matches('^[a-z0-9_-]+$')
+        && data.subraceName is string && data.subraceName.size() <= 60
+        && data.classId is string && data.classId.size() >= 1 && data.classId.size() <= 40 && data.classId.matches('^[a-z0-9_-]+$')
+        && data.subclassName is string && data.subclassName.size() <= 60
+        && data.backgroundId is string && data.backgroundId.size() >= 1 && data.backgroundId.size() <= 40 && data.backgroundId.matches('^[a-z0-9_-]+$')
+        && data.alignment is string && data.alignment.size() <= 40
+        && data.level is int && data.level >= 1 && data.level <= 20
+        && data.experience is int && data.experience >= 0 && data.experience <= 1000000
+        && data.portraitKey is string && data.portraitKey.size() <= 40 && data.portraitKey.matches('^[a-z0-9_-]*$')
+        && data.abilityMethod in ['pointbuy', 'standard', 'manual'];
+    }
+
+    function isValidCombatFields(data) {
+      return isValidAbilitiesMap(data.baseAbilities)
+        && isValidAbilitiesMap(data.racialBonuses)
+        && data.hpMax is int && data.hpMax >= 1 && data.hpMax <= 999
+        && data.hpCurrent is int && data.hpCurrent >= 0 && data.hpCurrent <= 999
+        && data.hpTemp is int && data.hpTemp >= 0 && data.hpTemp <= 999
+        && data.hitDiceSpent is int && data.hitDiceSpent >= 0 && data.hitDiceSpent <= 20
+        && data.acOverride is int && data.acOverride >= 0 && data.acOverride <= 40
+        && data.equippedArmorId is string && data.equippedArmorId.size() <= 40
+        && data.shieldEquipped is bool
+        && data.speed is int && data.speed >= 0 && data.speed <= 200
+        && data.initiativeBonus is int && data.initiativeBonus >= -10 && data.initiativeBonus <= 20
+        && data.inspiration is bool
+        && isValidDeathSavesMap(data.deathSaves);
+    }
+
+    function isValidListFields(data) {
+      return data.savingThrowProficiencies is list && data.savingThrowProficiencies.size() <= 6 && (data.savingThrowProficiencies.size() == 0 || data.savingThrowProficiencies[0] is string)
+        && data.skillProficiencies is list && data.skillProficiencies.size() <= 18 && (data.skillProficiencies.size() == 0 || data.skillProficiencies[0] is string)
+        && data.skillExpertise is list && data.skillExpertise.size() <= 18 && (data.skillExpertise.size() == 0 || data.skillExpertise[0] is string)
+        && data.languages is list && data.languages.size() <= 20 && (data.languages.size() == 0 || data.languages[0] is string)
+        && data.otherProficiencies is string && data.otherProficiencies.size() <= 1000
+        && data.attacks is list && data.attacks.size() <= 20 && (data.attacks.size() == 0 || data.attacks[0] is map)
+        && data.inventory is list && data.inventory.size() <= 80 && (data.inventory.size() == 0 || data.inventory[0] is map)
+        && isValidCurrencyMap(data.currency)
+        && data.spells is list && data.spells.size() <= 80 && (data.spells.size() == 0 || data.spells[0] is map)
+        && isValidSpellSlotsMap(data.spellSlotsUsed)
+        && data.features is list && data.features.size() <= 60 && (data.features.size() == 0 || data.features[0] is map)
+        && data.conditions is list && data.conditions.size() <= 15 && (data.conditions.size() == 0 || data.conditions[0] is string);
+    }
+
+    function isValidTextFields(data) {
+      return data.traits is string && data.traits.size() <= 1000
+        && data.ideals is string && data.ideals.size() <= 1000
+        && data.bonds is string && data.bonds.size() <= 1000
+        && data.flaws is string && data.flaws.size() <= 1000
+        && data.backstory is string && data.backstory.size() <= 4000
+        && data.appearance is string && data.appearance.size() <= 1000
+        && data.notes is string && data.notes.size() <= 4000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCharacter(data) {
+      return isValidCoreFields(data)
+        && isValidCombatFields(data)
+        && isValidListFields(data)
+        && isValidTextFields(data);
+    }
+
+    match /characters/{characterId} {
+      allow get: if isSignedIn() && isValidId(characterId) && (resource == null || existing().ownerId == request.auth.uid);
+
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+
+      allow create: if isVerifiedUser()
+        && isValidId(characterId)
+        && isValidCharacter(incoming())
+        && incoming().id == characterId
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isValidId(characterId)
+        && isValidCharacter(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && !incoming().diff(existing()).affectedKeys().hasAny(['id', 'ownerId', 'createdAt']);
+
+      allow delete: if isVerifiedUser()
+        && isValidId(characterId)
+        && existing().ownerId == request.auth.uid;
+    }
+  }
+}

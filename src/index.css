@@ -1,0 +1,162 @@
+@import "tailwindcss";
+
+@theme {
+  --font-serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  --font-sans: "Manrope", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Night mode archival obsidian palette */
+  --color-paper: #121110;
+  --color-surface: #1B1917;
+  --color-surface-muted: #24211E;
+  --color-ink: #EFECE6;
+  --color-ink-muted: #B2ABA0;
+  --color-ink-subtle: #8F877B;
+  --color-rule: #302C28;
+  --color-rule-strong: #4A433C;
+  --color-crimson: #A83439;
+  --color-crimson-hover: #BD3E44;
+  --color-crimson-soft: #2D191B;
+  --color-crimson-text: #E58286;
+  --color-forest: #2E7A53;
+  --color-forest-soft: #172920;
+  --color-forest-text: #66CA97;
+  --color-brass: #C8963E;
+  --color-brass-soft: #2A2215;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    font-family: var(--font-sans);
+    background-color: var(--color-paper);
+    color: var(--color-ink);
+  }
+
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+
+  button:not(:disabled),
+  a[href] {
+    cursor: pointer;
+  }
+
+  select option {
+    background-color: #1B1917;
+    color: #EFECE6;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media print {
+  html,
+  body {
+    color-scheme: light !important;
+    background: #ffffff !important;
+    color: #141210 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    height: auto !important;
+    overflow: visible !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .no-print,
+  .print-hidden {
+    display: none !important;
+  }
+
+  body.dnd-print-open > :not(#dnd-print-portal) {
+    display: none !important;
+  }
+
+  #dnd-print-portal {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    width: 100% !important;
+    height: auto !important;
+    background: #ffffff !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  #dnd-print-viewport {
+    display: block !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+  }
+
+  #dnd-print-scale-wrap {
+    transform: none !important;
+    width: 100% !important;
+    margin: 0 !important;
+    margin-bottom: 0 !important;
+  }
+
+  #dnd-print-sheet {
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    display: block !important;
+    gap: 0 !important;
+    background: #ffffff !important;
+  }
+
+  .sheet-page,
+  .print-page {
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 !important;
+    box-sizing: border-box !important;
+    overflow: hidden !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .sheet-page--portrait {
+    width: 210mm !important;
+    height: 296mm !important;
+    max-height: 296mm !important;
+    min-height: 296mm !important;
+  }
+
+  .spell-cards-page.sheet-page--landscape {
+    width: 297mm !important;
+    height: 209mm !important;
+    max-height: 209mm !important;
+    min-height: 209mm !important;
+  }
+
+  .sheet-page:not(:last-child),
+  .print-page:not(:last-child) {
+    break-after: page !important;
+    page-break-after: always !important;
+  }
+
+  .sheet-page:last-child,
+  .print-page:last-child {
+    break-after: auto !important;
+    page-break-after: auto !important;
+  }
+
+  .print-bw {
+    filter: grayscale(100%) contrast(1.08);
+  }
+
+  .print-break-avoid {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}

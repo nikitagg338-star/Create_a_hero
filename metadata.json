@@ -1,0 +1,6 @@
+{
+  "name": "Архив Героев — Конструктор D&D 5e",
+  "description": "Приложение для конструирования персонажей и ведения интерактивных листов D&D 5e с авторасчётом характеристик, бросками костей и сохранением в облако.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
